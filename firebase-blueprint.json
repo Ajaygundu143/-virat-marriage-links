@@ -1,0 +1,445 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Matrimonial Profile",
+      "description": "Public matrimonial biodata profile without private PII contact information.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who owns this profile."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Female", "Male"]
+        },
+        "age": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "religion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "community": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "maritalStatus": {
+          "type": "string",
+          "enum": ["Never Married", "Divorced", "Widowed", "Awaiting Divorce"]
+        },
+        "motherTongue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "education": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "occupation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "about": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "familyDetails": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "partnerExpectations": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_review", "active", "paused"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "gender",
+        "age",
+        "height",
+        "religion",
+        "community",
+        "maritalStatus",
+        "motherTongue",
+        "education",
+        "occupation",
+        "city",
+        "state",
+        "about",
+        "familyDetails",
+        "partnerExpectations",
+        "verified",
+        "featured",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateContact": {
+      "title": "Private Profile Contact",
+      "description": "Isolated PII contact details for a profile, revealed only to owner, admin, or accepted match.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "guardianName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "phone", "email", "guardianName", "address", "updatedAt"]
+    },
+    "ContactShare": {
+      "title": "Approved Contact Share",
+      "description": "Grants a specific viewer read access to a profile owner's private contact doc after interest acceptance.",
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "viewerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "interestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["profileId", "ownerId", "viewerUid", "interestId", "createdAt"]
+    },
+    "Interest": {
+      "title": "Matchmaking Interest",
+      "description": "Expression of interest sent between two member profiles.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "senderUid",
+        "receiverUid",
+        "senderProfileId",
+        "receiverProfileId",
+        "senderName",
+        "receiverName",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Shortlist": {
+      "title": "Shortlisted Profile",
+      "description": "Member's saved shortlist bookmark for a profile.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "profileCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "profileOccupation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "profileId", "profileName", "profileCity", "profileOccupation", "createdAt"]
+    },
+    "SuccessStory": {
+      "title": "Success Story",
+      "description": "Verified couple testimonial published by the marriage bureau.",
+      "type": "object",
+      "properties": {
+        "coupleNames": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "story": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "weddingDate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["coupleNames", "story", "location", "weddingDate", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Bureau Inquiry",
+      "description": "Callback, consultation, or membership request submitted to the bureau.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["General Inquiry", "Free Registration", "Silver Family Plan", "Gold Assisted Plan", "Platinum Priority Plan"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "phone", "email", "city", "plan", "message", "status", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "Bureau Admin",
+      "description": "Trusted administrator record for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Public matrimonial biodata directory (PII isolated to subcollection)."
+    },
+    "/profiles/{profileId}/private/contact": {
+      "schema": { "$ref": "#/entities/PrivateContact" },
+      "description": "Private PII contact information readable only by profile owner, admin, or accepted contact share."
+    },
+    "/contactShares/{shareId}": {
+      "schema": { "$ref": "#/entities/ContactShare" },
+      "description": "Permission grants allowing mutual-accepted matches to read private contact info."
+    },
+    "/interests/{interestId}": {
+      "schema": { "$ref": "#/entities/Interest" },
+      "description": "Family and member expressions of interest."
+    },
+    "/shortlists/{shortlistId}": {
+      "schema": { "$ref": "#/entities/Shortlist" },
+      "description": "Member-shortlisted profiles."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/SuccessStory" },
+      "description": "Published marriage bureau success stories."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Visitor contact and membership inquiries (admin-readable only)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Bureau administrator allowlist."
+    }
+  }
+}

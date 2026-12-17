@@ -1,0 +1,439 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ajaykumargundu609@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'fullName', 'gender', 'age', 'height', 'religion',
+          'community', 'maritalStatus', 'motherTongue', 'education',
+          'occupation', 'city', 'state', 'about', 'familyDetails',
+          'partnerExpectations', 'verified', 'featured', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'fullName', 'gender', 'age', 'height', 'religion',
+          'community', 'maritalStatus', 'motherTongue', 'education',
+          'occupation', 'city', 'state', 'about', 'familyDetails',
+          'partnerExpectations', 'verified', 'featured', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.gender in ['Female', 'Male']
+        && data.age is int && data.age >= 18 && data.age <= 75
+        && data.height is string && data.height.size() >= 2 && data.height.size() <= 20
+        && data.religion is string && data.religion.size() >= 2 && data.religion.size() <= 40
+        && data.community is string && data.community.size() <= 60
+        && data.maritalStatus in ['Never Married', 'Divorced', 'Widowed', 'Awaiting Divorce']
+        && data.motherTongue is string && data.motherTongue.size() >= 2 && data.motherTongue.size() <= 40
+        && data.education is string && data.education.size() >= 2 && data.education.size() <= 80
+        && data.occupation is string && data.occupation.size() >= 2 && data.occupation.size() <= 80
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 60
+        && data.about is string && data.about.size() <= 800
+        && data.familyDetails is string && data.familyDetails.size() <= 600
+        && data.partnerExpectations is string && data.partnerExpectations.size() <= 600
+        && data.verified is bool
+        && data.featured is bool
+        && data.status in ['pending_review', 'active', 'paused']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateContact(data) {
+      return data.keys().hasAll(['ownerId', 'phone', 'email', 'guardianName', 'address', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'phone', 'email', 'guardianName', 'address', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.guardianName is string && data.guardianName.size() <= 80
+        && data.address is string && data.address.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactShare(data) {
+      return data.keys().hasAll(['profileId', 'ownerId', 'viewerUid', 'interestId', 'createdAt'])
+        && data.keys().hasOnly(['profileId', 'ownerId', 'viewerUid', 'interestId', 'createdAt'])
+        && isValidId(data.profileId)
+        && isValidId(data.ownerId)
+        && isValidId(data.viewerUid)
+        && isValidId(data.interestId)
+        && data.ownerId != data.viewerUid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInterest(data) {
+      return data.keys().hasAll([
+          'senderUid', 'receiverUid', 'senderProfileId', 'receiverProfileId',
+          'senderName', 'receiverName', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'senderUid', 'receiverUid', 'senderProfileId', 'receiverProfileId',
+          'senderName', 'receiverName', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.senderUid)
+        && isValidId(data.receiverUid)
+        && isValidId(data.senderProfileId)
+        && isValidId(data.receiverProfileId)
+        && data.senderUid != data.receiverUid
+        && data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 80
+        && data.receiverName is string && data.receiverName.size() >= 2 && data.receiverName.size() <= 80
+        && data.message is string && data.message.size() <= 400
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShortlist(data) {
+      return data.keys().hasAll(['userId', 'profileId', 'profileName', 'profileCity', 'profileOccupation', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'profileId', 'profileName', 'profileCity', 'profileOccupation', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.profileId)
+        && data.profileName is string && data.profileName.size() >= 2 && data.profileName.size() <= 80
+        && data.profileCity is string && data.profileCity.size() >= 2 && data.profileCity.size() <= 60
+        && data.profileOccupation is string && data.profileOccupation.size() >= 2 && data.profileOccupation.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStory(data) {
+      return data.keys().hasAll(['coupleNames', 'story', 'location', 'weddingDate', 'createdAt'])
+        && data.keys().hasOnly(['coupleNames', 'story', 'location', 'weddingDate', 'createdAt'])
+        && data.coupleNames is string && data.coupleNames.size() >= 3 && data.coupleNames.size() <= 80
+        && data.story is string && data.story.size() >= 10 && data.story.size() <= 500
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 60
+        && data.weddingDate is string && data.weddingDate.size() >= 2 && data.weddingDate.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'phone', 'email', 'city', 'plan', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'phone', 'email', 'city', 'plan', 'message', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+        && data.email is string && data.email.size() <= 120
+        && data.city is string && data.city.size() <= 60
+        && data.plan in ['General Inquiry', 'Free Registration', 'Silver Family Plan', 'Gold Assisted Plan', 'Platinum Priority Plan']
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 800
+        && data.status in ['new', 'contacted', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Profiles (No PII)
+    match /profiles/{profileId} {
+      allow get: if isValidId(profileId) && (
+        existing().status == 'active' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().status == 'active' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().ownerId == request.auth.uid &&
+            incoming().verified == false &&
+            incoming().featured == false &&
+            incoming().status == 'pending_review'
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidProfile(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().verified == existing().verified &&
+            incoming().featured == existing().featured &&
+            (
+              // Owner edits biodata fields while keeping status unchanged
+              (
+                incoming().status == existing().status &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'fullName', 'gender', 'age', 'height', 'religion', 'community',
+                  'maritalStatus', 'motherTongue', 'education', 'occupation',
+                  'city', 'state', 'about', 'familyDetails', 'partnerExpectations',
+                  'updatedAt'
+                ])
+              ) ||
+              // Owner toggles visibility between active and paused (cannot self-approve pending_review)
+              (
+                existing().status in ['active', 'paused'] &&
+                incoming().status in ['active', 'paused'] &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(profileId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // 2. Private Contact Subcollection (PII Isolation)
+      match /private/contact {
+        allow get: if isSignedIn() && isValidId(profileId) && (
+          existing().ownerId == request.auth.uid ||
+          isAdmin() ||
+          exists(/databases/$(database)/documents/contactShares/$(profileId + '_' + request.auth.uid))
+        );
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(profileId)
+          && isValidPrivateContact(incoming())
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/profiles/$(profileId))
+          && (
+            isAdmin() ||
+            (
+              incoming().ownerId == request.auth.uid &&
+              get(/databases/$(database)/documents/profiles/$(profileId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(profileId)
+          && isValidPrivateContact(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              existing().ownerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'email', 'guardianName', 'address', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(profileId)
+          && (existing().ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // 3. Contact Shares (Mutual Acceptance Grant)
+    match /contactShares/{shareId} {
+      allow get: if isSignedIn() && isValidId(shareId) && (
+        existing().ownerId == request.auth.uid ||
+        existing().viewerUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().viewerUid == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(shareId)
+        && isValidContactShare(incoming())
+        && shareId == incoming().profileId + '_' + incoming().viewerUid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(incoming().profileId))
+        && get(/databases/$(database)/documents/profiles/$(incoming().profileId)).data.ownerId == incoming().ownerId
+        && (
+          isAdmin() ||
+          (
+            existsAfter(/databases/$(database)/documents/interests/$(incoming().interestId)) &&
+            getAfter(/databases/$(database)/documents/interests/$(incoming().interestId)).data.status == 'accepted' &&
+            getAfter(/databases/$(database)/documents/interests/$(incoming().interestId)).data.receiverUid == request.auth.uid &&
+            (
+              (
+                incoming().ownerId == getAfter(/databases/$(database)/documents/interests/$(incoming().interestId)).data.receiverUid &&
+                incoming().viewerUid == getAfter(/databases/$(database)/documents/interests/$(incoming().interestId)).data.senderUid
+              ) ||
+              (
+                incoming().ownerId == getAfter(/databases/$(database)/documents/interests/$(incoming().interestId)).data.senderUid &&
+                incoming().viewerUid == getAfter(/databases/$(database)/documents/interests/$(incoming().interestId)).data.receiverUid
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(shareId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // 4. Matchmaking Interests
+    match /interests/{interestId} {
+      allow get: if isSignedIn() && isValidId(interestId) && (
+        existing().senderUid == request.auth.uid ||
+        existing().receiverUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().senderUid == request.auth.uid ||
+        existing().receiverUid == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(interestId)
+        && isValidInterest(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(incoming().senderProfileId))
+        && exists(/databases/$(database)/documents/profiles/$(incoming().receiverProfileId))
+        && get(/databases/$(database)/documents/profiles/$(incoming().senderProfileId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/profiles/$(incoming().receiverProfileId)).data.ownerId == incoming().receiverUid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(interestId)
+        && isValidInterest(incoming())
+        && incoming().senderUid == existing().senderUid
+        && incoming().receiverUid == existing().receiverUid
+        && incoming().senderProfileId == existing().senderProfileId
+        && incoming().receiverProfileId == existing().receiverProfileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'pending' &&
+            existing().receiverUid == request.auth.uid &&
+            incoming().status in ['accepted', 'declined'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(interestId)
+        && (
+          (existing().senderUid == request.auth.uid && existing().status == 'pending') ||
+          isAdmin()
+        );
+    }
+
+    // 5. Shortlists
+    match /shortlists/{shortlistId} {
+      allow get: if isSignedIn() && isValidId(shortlistId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(shortlistId)
+        && isValidShortlist(incoming())
+        && shortlistId == request.auth.uid + '_' + incoming().profileId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(incoming().profileId));
+
+      allow delete: if isVerifiedUser()
+        && isValidId(shortlistId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // 6. Success Stories (Public Read, Admin Write)
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isAdmin() && isValidId(storyId);
+    }
+
+    // 7. Inquiries & Membership Requests (Public Create, Admin Read/Manage)
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    // 8. Bureau Admins
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (adminId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Virat Marriage Links",
+  "description": "Trusted Indian marriage bureau offering verified profiles, free registration, family-first introductions, and privacy you control. Founded by Polasa Ramu in Siddipet, Telangana.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
